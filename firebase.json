@@ -1,0 +1,28 @@
+{
+  "firestore": {
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "edufest-app",
+          "appId": "1:412264201089:android:42b857ebbafd08c3518680",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "edufest-app",
+          "configurations": {
+            "android": "1:412264201089:android:42b857ebbafd08c3518680",
+            "ios": "1:412264201089:ios:f11650ce1fece21b518680",
+            "macos": "1:412264201089:ios:f11650ce1fece21b518680",
+            "web": "1:412264201089:web:50ed847b201ca2bc518680",
+            "windows": "1:412264201089:web:cf07f474a6bcee4b518680"
+          }
+        }
+      }
+    }
+  }
+}
