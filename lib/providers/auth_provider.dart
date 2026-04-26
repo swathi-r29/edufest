@@ -7,7 +7,7 @@ import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
 
-enum AuthState { initial, loading, authenticated, unauthenticated, error }
+enum AuthState { initial, loading, authenticated, unauthenticated, error, needsProfile }
 
 class AuthProvider extends ChangeNotifier {
   final _authSvc  = AuthService();
@@ -79,8 +79,9 @@ class AuthProvider extends ChangeNotifier {
       debugPrint('>>> fetchUser result: ${model?.name} | role: ${model?.role}');
 
       if (model == null) {
-        await _authSvc.signOut();
-        _setError('Account record not found (UID: $uid).');
+        // User exists in Auth but not in Firestore -> redirection needed
+        _user  = null;
+        _state = AuthState.needsProfile;
       } else if (model.isBlocked) {
         await _authSvc.signOut();
         _setError('Your account has been blocked.');
@@ -92,9 +93,22 @@ class AuthProvider extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('>>> _loadUser error: $e');
-      _user  = null;
-      _state = AuthState.error;
-      _errorMessage = 'Failed to load user data: $e';
+      
+      // 🛡️ NETWORK RESILIENCE: 
+      // If we already have a user and this is just a flicker/DNS error,
+      // KEEP the current user and state. Firestore will use cache automatically.
+      final isNetworkError = e.toString().toLowerCase().contains('socketexception') || 
+                             e.toString().toLowerCase().contains('network') ||
+                             e.toString().toLowerCase().contains('unknownhostexception');
+                             
+      if (isNetworkError && _user != null) {
+        debugPrint('>>> Network error during refresh, keeping cache: $_user');
+        _state = AuthState.authenticated; // Keep authenticated
+      } else {
+        _user  = null;
+        _state = AuthState.error;
+        _errorMessage = _friendlyError(e);
+      }
     }
     notifyListeners();
   }
@@ -149,15 +163,22 @@ class AuthProvider extends ChangeNotifier {
     required String phone,
     required String department,
     required String year,
-    String? assignedClub, // Added
+    String? assignedClub,
+    String? staffSecret, // Added for security hardening
     UserRole role = UserRole.student,
   }) async {
     _setLoading();
     try {
       final cred = await _authSvc.registerWithEmail(email, password);
       
-      // Organizers need staff approval, others are auto-approved for this project
-      final isApproved = (role != UserRole.organizer);
+      // 🔒 SECURITY: Non-students require manual approval OR a valid secret
+      bool isApproved = (role == UserRole.student);
+      const String validStaffCode = "EDU_STAFF_TRUST"; // Should be moved to secure config later
+      
+      if ((role == UserRole.staff || role == UserRole.organizer) && staffSecret == validStaffCode) {
+        isApproved = true;
+      }
+
       
       final newUser = UserModel(
         uid:        cred.user!.uid,
@@ -260,10 +281,18 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    _state = AuthState.loading;
+    notifyListeners();
+    
     try {
-      await _notifSvc.unsubscribeFromTopic(
-          'role_${_user?.role.name ?? ''}');
-    } catch (_) {}
+      if (_user != null) {
+        await _notifSvc.unsubscribeFromTopic('role_${_user!.role.name}')
+            .timeout(const Duration(seconds: 5), onTimeout: () => {});
+      }
+    } catch (e) {
+      debugPrint('>>> FCM unsubscribe error during signOut: $e');
+    }
+
     await _authSvc.signOut();
     _loadingTimer?.cancel();
     _user  = null;
@@ -310,6 +339,18 @@ class AuthProvider extends ChangeNotifier {
     'too-many-requests'         => 'Too many attempts. Try later.',
     'network-request-failed'    => 'No internet connection.',
     'invalid-verification-code' => 'Wrong OTP entered.',
+    'user-disabled'             => 'This account has been disabled.',
+    'operation-not-allowed'     => 'Login method is not enabled.',
     _                           => 'Auth failed. ($code)',
   };
+
+  String _friendlyError(Object e) {
+    if (e is FirebaseAuthException) return _friendly(e.code);
+    if (e is TimeoutException) return 'Connection timed out. Check your internet.';
+    final msg = e.toString().toLowerCase();
+    if (msg.contains('socketexception') || msg.contains('network') || msg.contains('unknownhostexception')) {
+      return 'Network error: Unable to connect to server. Check your DNS/Internet.';
+    }
+    return 'An unexpected error occurred. Please try again.';
+  }
 }

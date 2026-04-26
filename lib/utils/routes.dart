@@ -81,9 +81,10 @@ class AppRouter {
         };
         final isPublic = publicRoutes.contains(path);
 
-        // ── 1. LOADING STATE ────────────────────────────────
-        // If we are loading OR authenticated but waiting for user data
+        // ── 1. LOADING & INCOMPLETE STATE ──────────────────
         if (auth.state == AuthState.loading || (auth.isAuthenticated && auth.user == null)) {
+          if (auth.state == AuthState.needsProfile) return '/register';
+          
           // Stay on splash if we are already there
           if (path == '/splash') return null;
           // If trying to access protected route, go to splash

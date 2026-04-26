@@ -32,7 +32,12 @@ class NotificationsScreen extends StatelessWidget {
           : StreamBuilder<List<NotificationModel>>(
               stream: NotificationService().getNotifications(userId),
               builder: (ctx, snap) {
-                if (snap.connectionState == ConnectionState.waiting) {
+                if (snap.hasError) {
+                  return Center(child: Text('Network issue. Retrying...', 
+                    style: TextStyle(color: Theme.of(context).textTheme.bodySmall?.color)));
+                }
+
+                if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
                 

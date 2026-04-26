@@ -10,79 +10,102 @@ import '../models/certificate_model.dart';
 class CertificateService {
   Future<Uint8List> generateCertificate(CertificateModel cert) async {
     final pdf = pw.Document();
-    final font = await PdfGoogleFonts.nunitoExtraBold();
-    final fontRegular = await PdfGoogleFonts.nunitoRegular();
+    pw.Font font = await PdfGoogleFonts.nunitoExtraBold();
+    pw.Font fontRegular = await PdfGoogleFonts.nunitoRegular();
+    pw.Font fontSignature;
+    try {
+      fontSignature = await PdfGoogleFonts.dancingScriptBold();
+    } catch (_) {
+      fontSignature = font; // Fallback to bold if cursive fails
+    }
+
+    final organizerName = cert.organizerName.isNotEmpty ? cert.organizerName : 'Event Organizer';
 
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4.landscape,
-        build: (pw.Context context) => pw.Container(
-          decoration: pw.BoxDecoration(
-            border: pw.Border.all(color: const PdfColor.fromInt(0xFF1976D2), width: 12),
-          ),
-          child: pw.Padding(
-            padding: const pw.EdgeInsets.all(40),
-            child: pw.Column(
-              mainAxisAlignment: pw.MainAxisAlignment.center,
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
-              children: [
-                pw.Text('EduFest', style: pw.TextStyle(font: font, fontSize: 18,
-                    color: const PdfColor.fromInt(0xFF1976D2))),
-                pw.SizedBox(height: 24),
-                pw.Text('CERTIFICATE OF PARTICIPATION',
-                  style: pw.TextStyle(font: font, fontSize: 26,
-                      color: const PdfColor.fromInt(0xFF1A1926),
-                      letterSpacing: 2)),
-                pw.SizedBox(height: 16),
-                pw.Container(height: 2, width: 200,
-                  color: const PdfColor.fromInt(0xFF1976D2)),
-                pw.SizedBox(height: 24),
-                pw.Text('This is to certify that',
-                  style: pw.TextStyle(font: fontRegular, fontSize: 14)),
-                pw.SizedBox(height: 12),
-                pw.Text(cert.userName,
-                  style: pw.TextStyle(font: font, fontSize: 32,
-                      color: const PdfColor.fromInt(0xFF1976D2))),
-                pw.SizedBox(height: 12),
-                pw.Text('has successfully participated in',
-                  style: pw.TextStyle(font: fontRegular, fontSize: 14)),
-                pw.SizedBox(height: 8),
-                pw.Text(cert.eventName,
-                  style: pw.TextStyle(font: font, fontSize: 22)),
-                pw.SizedBox(height: 8),
-                pw.Text(
-                  'Organized by ${cert.organizerName} on '
-                  '${cert.eventDate.day}/${cert.eventDate.month}/${cert.eventDate.year}',
-                  style: pw.TextStyle(font: fontRegular, fontSize: 12,
-                      color: const PdfColor.fromInt(0xFF888888))),
-                pw.SizedBox(height: 40),
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
+        build: (pw.Context context) {
+          return pw.Container(
+            padding: const pw.EdgeInsets.all(10),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: const PdfColor.fromInt(0xFF003366), width: 15), // Deep blue border
+            ),
+            child: pw.Container(
+              padding: const pw.EdgeInsets.all(20),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: const PdfColor.fromInt(0xFF003366), width: 2), // Inner thin border
+              ),
+              child: pw.Center(
+                child: pw.Column(
+                  mainAxisAlignment: pw.MainAxisAlignment.center,
                   children: [
-                    pw.Column(children: [
-                      pw.Container(height: 1, width: 120,
-                        color: const PdfColor.fromInt(0xFF333333)),
-                      pw.SizedBox(height: 4),
-                      pw.Text('Organizer Signature',
-                        style: pw.TextStyle(font: fontRegular, fontSize: 10)),
-                    ]),
-                    pw.Column(children: [
-                      pw.Container(height: 1, width: 120,
-                        color: const PdfColor.fromInt(0xFF333333)),
-                      pw.SizedBox(height: 4),
-                      pw.Text('Event Director',
-                        style: pw.TextStyle(font: fontRegular, fontSize: 10)),
-                    ]),
+                    // Header Branding
+                    pw.Text('EduFest', 
+                      style: pw.TextStyle(font: font, fontSize: 32, color: const PdfColor.fromInt(0xFF00AEEF))),
+                    pw.SizedBox(height: 20),
+                    
+                    // Main Title
+                    pw.Text('CERTIFICATE OF PARTICIPATION',
+                      style: pw.TextStyle(font: font, fontSize: 36, fontWeight: pw.FontWeight.bold, color: const PdfColor.fromInt(0xFF000000))),
+                    pw.SizedBox(height: 4),
+                    
+                    // Sky Blue Divider line
+                    pw.Container(width: 300, height: 2, color: const PdfColor.fromInt(0xFF00AEEF)),
+                    pw.SizedBox(height: 30),
+                    
+                    pw.Text('This is to certify that',
+                      style: pw.TextStyle(font: fontRegular, fontSize: 18, fontStyle: pw.FontStyle.italic)),
+                    pw.SizedBox(height: 20),
+                    
+                    // User Name in Large Sky Blue
+                    pw.Text(cert.userName,
+                      style: pw.TextStyle(font: font, fontSize: 48, color: const PdfColor.fromInt(0xFF00AEEF))),
+                    pw.SizedBox(height: 20),
+                    
+                    pw.Text('has successfully participated in the event',
+                      style: pw.TextStyle(font: fontRegular, fontSize: 18)),
+                    pw.SizedBox(height: 12),
+                    
+                    // Event Title in Bold
+                    pw.Text(cert.eventName,
+                      style: pw.TextStyle(font: font, fontSize: 26, color: const PdfColor.fromInt(0xFF333333))),
+                    pw.SizedBox(height: 16),
+                    
+                    pw.Text('Organized by $organizerName on '
+                      '${cert.eventDate.day}/${cert.eventDate.month}/${cert.eventDate.year}',
+                      style: pw.TextStyle(font: fontRegular, fontSize: 14, color: const PdfColor.fromInt(0xFF555555))),
+                    
+                    pw.SizedBox(height: 60),
+                    
+                    // Dual Signature Lines
+                    pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
+                      children: [
+                        pw.Column(children: [
+                          pw.Container(width: 180, height: 1, color: const PdfColor.fromInt(0xFF333333)),
+                          pw.SizedBox(height: 4),
+                          pw.Text('Organizer Signature',
+                            style: pw.TextStyle(font: fontRegular, fontSize: 12, fontWeight: pw.FontWeight.bold)),
+                        ]),
+                        
+                        pw.Column(children: [
+                          pw.Container(width: 180, height: 1, color: const PdfColor.fromInt(0xFF333333)),
+                          pw.SizedBox(height: 4),
+                          pw.Text('Event Director',
+                            style: pw.TextStyle(font: fontRegular, fontSize: 12, fontWeight: pw.FontWeight.bold)),
+                        ]),
+                      ],
+                    ),
+                    
+                    pw.SizedBox(height: 30),
+                    pw.Text('Certificate ID: ${cert.id}',
+                      style: pw.TextStyle(font: fontRegular, fontSize: 8, color: const PdfColor.fromInt(0xFFAAAAAA))),
                   ],
                 ),
-                pw.SizedBox(height: 16),
-                pw.Text('Certificate ID: ${cert.id}',
-                  style: pw.TextStyle(font: fontRegular, fontSize: 8,
-                      color: const PdfColor.fromInt(0xFFAAAAAA))),
-              ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     return pdf.save();

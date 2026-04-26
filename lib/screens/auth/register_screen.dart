@@ -26,10 +26,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool     _hide   = true;
   bool     _hideC  = true;
   int      _step   = 0;
+  final _secret    = TextEditingController(); // Added
 
   @override
   void dispose() {
-    for (final c in [_name,_email,_phone,_dept,_pass,_confirm, _club]) c.dispose();
+    for (final c in [_name,_email,_phone,_dept,_pass,_confirm, _club, _secret]) c.dispose();
     super.dispose();
   }
 
@@ -46,7 +47,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       phone: _phone.text.trim(),
       department: _dept.text.trim(),
       year: (_role == UserRole.student) ? _year : '',
-      assignedClub: (_role == UserRole.staff || _role == UserRole.organizer) ? _club.text.trim() : null, // Added for both
+      assignedClub: (_role == UserRole.staff || _role == UserRole.organizer) ? _club.text.trim() : null,
+      staffSecret: (_role != UserRole.student) ? _secret.text.trim() : null, // Added
       role: _role,
     );
     if (!mounted) return;
@@ -213,7 +215,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               : Icons.visibility_outlined, color: Theme.of(context).textTheme.bodySmall?.color),
           onPressed: () => setState(() => _hide = !_hide))),
       validator: (v) => v!.length >= 6 ? null : 'Min 6 characters'),
-    const SizedBox(height: 12),
     TextFormField(
       controller: _confirm, obscureText: _hideC,
       decoration: InputDecoration(
@@ -224,7 +225,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               : Icons.visibility_outlined, color: Theme.of(context).textTheme.bodySmall?.color),
           onPressed: () => setState(() => _hideC = !_hideC))),
       validator: (v) => v == _pass.text ? null : 'Passwords do not match'),
-    const SizedBox(height: 20),
+    const SizedBox(height: 12),
+    if (_role != UserRole.student) ...[
+      _field(_secret, 'Staff Access Code *', Icons.verified_user_outlined,
+          validator: (v) => v!.isEmpty ? 'Admin code required for this role' : null),
+      const SizedBox(height: 12),
+    ],
     // Terms
     Container(
       padding: const EdgeInsets.all(12),

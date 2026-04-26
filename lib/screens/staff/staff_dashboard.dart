@@ -44,17 +44,6 @@ class StaffDashboard extends StatelessWidget {
                           style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color)),
                       ],
                     ),
-                    IconButton(
-                      onPressed: () => _showLogoutDialog(context),
-                      icon: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondary.withOpacity(0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.logout_rounded, color: AppColors.secondary, size: 20),
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 20),

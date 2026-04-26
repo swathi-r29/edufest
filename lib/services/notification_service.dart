@@ -98,11 +98,16 @@ class NotificationService {
   // ═══════════ IN-APP NOTIFICATIONS (FIRESTORE) ═══════════
 
   Stream<List<NotificationModel>> getNotifications(String userId) {
+    // 🛡️ Remove orderBy from query to avoid composite index requirements.
+    // We sort on the client side instead.
     return _db.collection('notifications')
         .where('userId', isEqualTo: userId)
-        .orderBy('timestamp', descending: true)
         .snapshots()
-        .map((s) => s.docs.map(NotificationModel.fromFirestore).toList());
+        .map((s) {
+          final list = s.docs.map(NotificationModel.fromFirestore).toList();
+          list.sort((a, b) => b.timestamp.compareTo(a.timestamp)); // Descending
+          return list;
+        });
   }
 
   Future<void> markAsRead(String id) {

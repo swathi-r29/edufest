@@ -4,7 +4,8 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/theme.dart';
 import '../../utils/helpers.dart';
-import '../../models/user_model.dart'; // ✅ ADD THIS
+import 'package:package_info_plus/package_info_plus.dart';
+import '../../models/user_model.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -17,35 +18,23 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscurePass = true;
+  String _buildVersion = '...';
 
   @override
   void initState() {
     super.initState();
-    // Listen for state changes in AuthProvider
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final auth = context.read<AuthProvider>();
-      auth.addListener(_onAuthUpdate);
-    });
+    _loadPackageInfo();
   }
 
-  void _onAuthUpdate() {
-    if (!mounted) return;
-    final auth = context.read<AuthProvider>();
-    
-    if (auth.errorMessage != null) {
-      AppHelpers.showSnackBar(context, auth.errorMessage!, isError: true);
-      auth.clearError();
-    } else if (auth.isAuthenticated && auth.user != null) {
-      // Redirect as soon as we have a user
-      _routeByRole(auth);
+  Future<void> _loadPackageInfo() async {
+    final info = await PackageInfo.fromPlatform();
+    if (mounted) {
+      setState(() => _buildVersion = 'v${info.version}+${info.buildNumber}');
     }
   }
 
   @override
   void dispose() {
-    try {
-      context.read<AuthProvider>().removeListener(_onAuthUpdate);
-    } catch (_) {}
     _emailCtrl.dispose();
     _passCtrl.dispose();
     super.dispose();
@@ -54,41 +43,34 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
-    await context.read<AuthProvider>().signInWithEmail(
+    final auth = context.read<AuthProvider>();
+    final success = await auth.signInWithEmail(
       _emailCtrl.text.trim(),
       _passCtrl.text.trim(),
     );
 
     if (!mounted) return;
 
-    final auth = context.read<AuthProvider>();
-
-    if (auth.isAuthenticated && auth.user != null) {
-      _routeByRole(auth);
-    } else if (auth.errorMessage != null) {
+    if (!success && auth.errorMessage != null) {
       AppHelpers.showSnackBar(context, auth.errorMessage!, isError: true);
+      auth.clearError();
     }
+    // Success routing is handled by GoRouter's refreshListenable
   }
 
   Future<void> _googleLogin() async {
-    await context.read<AuthProvider>().signInWithGoogle();
-    // No need to route here, the listener _onAuthUpdate handles it
-  }
-
-  // ✅ FIXED ROLE ROUTING (NO SWITCH ERROR)
-  void _routeByRole(AuthProvider auth) {
-    final role = auth.user?.role;
-
-    if (role == UserRole.organizer) {
-      context.go('/organizer');
-    } else if (role == UserRole.staff) {
-      context.go('/staff');
-    } else if (role == UserRole.admin) {
-      context.go('/admin');
-    } else {
-      context.go('/student');
+    final auth = context.read<AuthProvider>();
+    final success = await auth.signInWithGoogle();
+    
+    if (!mounted) return;
+    
+    if (!success && auth.errorMessage != null) {
+      AppHelpers.showSnackBar(context, auth.errorMessage!, isError: true);
+      auth.clearError();
     }
   }
+
+  // Redundant routing removed as GoRouter.refreshListenable handles state changes
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 6),
 
                 Text(
-                  'Sign in to your student account (Build v1.2 - ${auth.state.name})',
+                  'Sign in to your account (Build $_buildVersion)',
                   style: TextStyle(
                     color: Theme.of(context).textTheme.bodyMedium?.color,
                     fontSize: 14,

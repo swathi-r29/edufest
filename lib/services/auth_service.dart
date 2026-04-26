@@ -69,39 +69,20 @@ class AuthService {
         .collection('users')
         .doc(user.uid)
         .set(user.toFirestore(), SetOptions(merge: true))
-        .timeout(const Duration(seconds: 5));
+        .timeout(const Duration(seconds: 60));
   }
 
-  // ── Firestore: fetch (auto-create on first login) ─────────
+  // ── Firestore: fetch ─────────────────────────────────────
   Future<UserModel?> fetchUser(String uid) async {
     try {
-      // ── TIMEOUT: max 4 seconds for Firestore read ──
       final doc = await _db
           .collection('users')
           .doc(uid)
           .get()
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 60));
 
       if (doc.exists) return UserModel.fromFirestore(doc);
-
-      // First time → auto-create from Firebase Auth info
-      final fbUser = _auth.currentUser;
-      if (fbUser == null) return null;
-
-      final newUser = UserModel(
-        uid:        fbUser.uid,
-        name:       fbUser.displayName ?? '',
-        email:      fbUser.email ?? '',
-        phone:      fbUser.phoneNumber ?? '',
-        department: '',
-        year:       '',
-        role:       UserRole.student,
-        photoUrl:   fbUser.photoURL,
-        createdAt:  DateTime.now(),
-      );
-
-      await saveUser(newUser);
-      return newUser;
+      return null;
     } catch (e) {
       debugPrint('fetchUser error: $e');
       rethrow;

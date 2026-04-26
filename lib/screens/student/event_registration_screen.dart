@@ -125,6 +125,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
                 prefixIcon: Icon(Icons.person_outline, color: AppColors.textDim)),
               validator: (v) => v!.isEmpty ? 'Required' : null,
             ),
+            const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               value: (AppConstants.departments.contains(_dept) && _dept.isNotEmpty)
                   ? _dept : null,
@@ -137,16 +138,18 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
               onChanged: (v) => setState(() => _dept = v!),
               validator: (v) => v == null || v.isEmpty ? 'Required' : null,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               value: AppConstants.years.contains(_year) ? _year : null,
               dropdownColor: Theme.of(context).colorScheme.surface,
-              decoration: const InputDecoration(labelText: 'Year'),
+              decoration: const InputDecoration(
+                labelText: 'Year',
+                prefixIcon: Icon(Icons.school_outlined, color: AppColors.textDim)),
               items: AppConstants.years.toSet()
                   .map((y) => DropdownMenuItem(value: y, child: Text(y))).toList(),
               onChanged: (v) => setState(() => _year = v!),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _phoneCtrl,
               keyboardType: TextInputType.number,
@@ -158,7 +161,7 @@ class _EventRegistrationScreenState extends State<EventRegistrationScreen> {
                 prefixIcon: Icon(Icons.phone_outlined, color: AppColors.textDim)),
               validator: (v) => v!.length == 10 ? null : 'Enter valid 10-digit phone',
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 36),
 
             // Terms note
             Container(

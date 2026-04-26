@@ -8,6 +8,7 @@ import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/event_provider.dart';
 import 'providers/theme_provider.dart';
+import 'services/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,8 +33,9 @@ void main() async {
     debugPrint('Firebase init: $e');
   }
 
-  // ── DO NOT call NotificationService().init() here ─────────
-  // It is initialised lazily inside AuthProvider after runApp()
+  // ── Initialize Services ─────────────────────────────────
+  await NotificationService().init();
+
   runApp(
     MultiProvider(
       providers: [

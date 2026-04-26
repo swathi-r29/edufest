@@ -86,6 +86,7 @@ class StaffBottomNav extends StatelessWidget {
     if (location == '/staff/review')  return 1;
     if (location == '/staff/reports') return 2;
     if (location == '/staff/live')    return 3;
+    if (location == '/staff/profile') return 4;
     return 0;
   }
 
@@ -96,13 +97,14 @@ class StaffBottomNav extends StatelessWidget {
       currentIndex: _index,
       selectedColor: AppColors.accentOrange,
       onTap: (i) => context.go([
-        '/staff', '/staff/review', '/staff/reports', '/staff/live',
+        '/staff', '/staff/review', '/staff/reports', '/staff/live', '/staff/profile',
       ][i]),
       items: const [
         BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded),     label: 'Dashboard'),
         BottomNavigationBarItem(icon: Icon(Icons.rate_review_rounded),   label: 'Review'),
         BottomNavigationBarItem(icon: Icon(Icons.assessment_rounded),    label: 'Reports'),
         BottomNavigationBarItem(icon: Icon(Icons.live_tv_rounded),       label: 'Live'),
+        BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), label: 'Profile'),
       ],
     ),
   );

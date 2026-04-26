@@ -8,7 +8,7 @@ class StorageService {
   final String _uploadPreset = 'edufest';
   final Dio    _dio          = Dio();
 
-  Future<String> uploadEventPoster(File file, String eventId) async {
+  Future<String> uploadEventPoster(File file, String eventId, {Function(double)? onProgress}) async {
     try {
       if (!await file.exists()) {
         throw 'Local file does not exist at ${file.path}';
@@ -29,6 +29,9 @@ class StorageService {
         url,
         data: formData,
         onSendProgress: (sent, total) {
+          if (total > 0 && onProgress != null) {
+            onProgress(sent / total);
+          }
           debugPrint('>>> Upload Progress: ${(sent / total * 100).toStringAsFixed(0)}%');
         },
       );

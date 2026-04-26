@@ -66,6 +66,7 @@ dependencies:
   url_launcher: ^6.2.2
   uuid: ^4.3.3
   timeago: ^3.7.1
+  package_info_plus: ^8.1.1
 
 flutter:
   uses-material-design: true

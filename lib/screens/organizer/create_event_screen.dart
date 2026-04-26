@@ -39,6 +39,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   File?     _posterFile;
   String?   _existingPosterUrl;
   bool      _loading          = false;
+  double    _uploadProgress   = 0; // Added
   int       _currentStep      = 0;
 
   bool get _isEditing => widget.editEvent != null;
@@ -83,7 +84,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   Future<void> _pickImage() async {
-    final xfile = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
+    final xfile = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 70); // Slightly more compression
     if (xfile != null) setState(() => _posterFile = File(xfile.path));
   }
 
@@ -119,7 +120,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         debugPrint('>>> Attempting poster upload...');
         try {
           posterUrl = await _storageSvc.uploadEventPoster(
-              _posterFile!, '${user.uid}_${DateTime.now().millisecondsSinceEpoch}');
+              _posterFile!, 
+              '${user.uid}_${DateTime.now().millisecondsSinceEpoch}',
+              onProgress: (p) => setState(() => _uploadProgress = p),
+          );
         } catch (e) {
           debugPrint('>>> Storage upload skipped/failed: $e');
           // Fallback: Continue without an image if storage isn't setup
@@ -173,7 +177,10 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       debugPrint('>>> Create Event Error: $e');
       if (mounted) AppHelpers.showSnackBar(context, e.toString(), isError: true);
     }
-    setState(() => _loading = false);
+    setState(() {
+      _loading = false;
+      _uploadProgress = 0;
+    });
   }
 
   @override
@@ -193,7 +200,19 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
               if (_currentStep == 2) ElevatedButton(
                   onPressed: _loading ? null : _submit,
                   child: _loading
-                      ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.onPrimary))
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(width: 18, height: 18, child: CircularProgressIndicator(
+                              strokeWidth: 2, 
+                              value: _uploadProgress > 0 ? _uploadProgress : null,
+                              color: Theme.of(context).colorScheme.onPrimary)),
+                            if (_uploadProgress > 0) ...[
+                              const SizedBox(width: 10),
+                              Text('${(_uploadProgress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontSize: 12)),
+                            ]
+                          ],
+                        )
                       : Text(_isEditing ? 'Update' : 'Submit for Approval')),
               const SizedBox(width: 12),
               if (_currentStep > 0) OutlinedButton(

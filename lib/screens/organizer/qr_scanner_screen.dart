@@ -135,6 +135,34 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       final doc = await FirebaseFirestore.instance.collection('registrations').doc(regId as String).get();
       final currentStatus = doc.data()?['status'];
       
+      // 🛑 TIME CHECK: Only allow check-in AFTER the event has started
+      final prov = context.read<EventProvider>();
+      final ev = prov.allEvents.firstWhere((e) => e.id == _selectedEventId);
+      
+      if (DateTime.now().isBefore(ev.eventDate)) {
+        setState(() { _processing = false; _scanSuccess = false; });
+        
+        final now = DateTime.now();
+        final isToday = ev.eventDate.year == now.year && 
+                        ev.eventDate.month == now.month && 
+                        ev.eventDate.day == now.day;
+        
+        final timeStr = isToday 
+            ? 'at ${AppHelpers.formatTime(ev.eventDate)}'
+            : 'on ${AppHelpers.formatShort(ev.eventDate)} at ${AppHelpers.formatTime(ev.eventDate)}';
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).clearSnackBars();
+          AppHelpers.showSnackBar(
+            context, 
+            '❌ Event hasn\'t started yet!\nAttendance opens $timeStr', 
+            isError: true
+          );
+        }
+        _ctrl.start();
+        return;
+      }
+
       if (currentStatus == 'attended') {
         setState(() {
           _lastScannedName = qrData['name'] as String? ?? 'Participant';

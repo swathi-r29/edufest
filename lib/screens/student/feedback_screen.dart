@@ -169,17 +169,17 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 2, shrinkWrap: true,
-            childAspectRatio: 2.0, crossAxisSpacing: 10, mainAxisSpacing: 10,
+            childAspectRatio: 1.8, crossAxisSpacing: 12, mainAxisSpacing: 12,
             physics: const NeverScrollableScrollPhysics(),
             children: [
               _aspectCard('Organization', _organization,
-                  (r) => setState(() => _organization = r)),
+                  (r) => setState(() => _organization = r), Icons.event_available_rounded),
               _aspectCard('Content Quality', _content,
-                  (r) => setState(() => _content = r)),
+                  (r) => setState(() => _content = r), Icons.menu_book_rounded),
               _aspectCard('Venue & Facilities', _venue,
-                  (r) => setState(() => _venue = r)),
+                  (r) => setState(() => _venue = r), Icons.location_on_rounded),
               _aspectCard('Speaker Quality', _speaker,
-                  (r) => setState(() => _speaker = r)),
+                  (r) => setState(() => _speaker = r), Icons.record_voice_over_rounded),
             ],
           ),
           const SizedBox(height: 20),
@@ -198,33 +198,55 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           // Certificate promo
           if (_canGetCert)
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [
-                  AppColors.accentOrange.withOpacity(0.1),
-                  AppColors.primary.withOpacity(0.05)]),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.accentOrange.withOpacity(0.25))),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.accentOrange.withOpacity(0.15),
+                    AppColors.primary.withOpacity(0.1),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.accentOrange.withOpacity(0.3)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.accentOrange.withOpacity(0.05),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
               child: Row(children: [
-                const Text('📜', style: TextStyle(fontSize: 28)),
-                const SizedBox(width: 12),
+                Container(
+                  width: 54, height: 54,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentOrange.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Center(child: Text('🎓', style: TextStyle(fontSize: 28))),
+                ),
+                const SizedBox(width: 16),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Your certificate is ready!',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text('Download participation certificate',
-                    style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color)),
+                  const Text('Certificate Ready!',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: -0.3)),
+                  const SizedBox(height: 4),
+                  Text('Download your achievement',
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodySmall?.color, fontWeight: FontWeight.w600)),
                 ])),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accentOrange,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: _loadingCert ? null : _downloadCert,
                   child: _loadingCert
-                      ? const SizedBox(width: 14, height: 14,
+                      ? const SizedBox(width: 16, height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('⬇️ Get', style: TextStyle(fontSize: 12)),
+                      : const Text('Get', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),
@@ -246,17 +268,38 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     );
   }
 
-  Widget _aspectCard(String name, double rating, ValueChanged<double> onChange) =>
+  Widget _aspectCard(String name, double rating, ValueChanged<double> onChange, IconData icon) =>
       Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name, style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color,
-              fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
-          StarRating(rating: rating, size: 20, interactive: true, onRatingChanged: onChange),
-        ]),
+          color: Theme.of(context).colorScheme.surface, 
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.08)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start, 
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 14, color: AppColors.primary.withOpacity(0.7)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(name, 
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11, 
+                      color: Theme.of(context).textTheme.bodySmall?.color,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.2
+                    )),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            StarRating(rating: rating, size: 18, interactive: true, onRatingChanged: onChange),
+          ],
+        ),
       );
 }

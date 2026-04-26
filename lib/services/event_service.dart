@@ -9,6 +9,7 @@ import '../models/feedback_model.dart';
 import 'qr_service.dart';
 import 'notification_service.dart';
 import '../models/notification_model.dart';
+import '../models/certificate_model.dart';
 
 class EventService {
   final _db = FirebaseFirestore.instance;
@@ -143,21 +144,51 @@ class EventService {
     if (!regDoc.exists) return;
     
     final data = regDoc.data()!;
-    if (data['status'] == 'attended') return; // Avoid double-counting
+    if (data['status'] == 'attended') return;
     
     final eventId = (data['eventId'] as String);
+    final userId = (data['userId'] as String);
+    
+    // Fetch event details for certificate
+    final eDoc = await _db.collection('events').doc(eventId).get();
+    if (!eDoc.exists) return;
+    
+    final event = EventModel.fromFirestore(eDoc);
+    
     final batch = _db.batch();
     batch.update(regDoc.reference, {'status': 'attended'});
-    batch.update(_db.collection('events').doc(eventId),
-        {'attendedCount': FieldValue.increment(1)});
+    batch.update(eDoc.reference, {'registeredCount': FieldValue.increment(0)}); // Dummy update to keep batch consistent if needed, but actually we want attendedCount
+    batch.update(eDoc.reference, {'attendedCount': FieldValue.increment(1)});
+    
+    // 🎓 AUTO-ISSUE CERTIFICATE
+    final certRef = _db.collection('certificates').doc();
+    final cert = CertificateModel(
+      id: certRef.id,
+      userId: userId,
+      userName: data['userName'] ?? 'Participant',
+      eventId: eventId,
+      eventName: event.title,
+      organizerName: event.organizerName,
+      eventDate: event.eventDate,
+      issuedAt: DateTime.now(),
+    );
+    batch.set(certRef, cert.toFirestore());
+    
     await batch.commit();
 
-    // Trigger in-app notification
+    // Trigger in-app notifications
     await NotificationService().sendInAppNotification(
-      userId: data['userId'],
+      userId: userId,
       title: 'Attendance Marked!',
-      body: 'You have successfully joined ${data['eventTitle'] ?? 'the event'}.',
+      body: 'You have successfully joined ${event.title}.',
       type: NotificationType.registration,
+    );
+    
+    await NotificationService().sendInAppNotification(
+      userId: userId,
+      title: '🎓 Certificate Ready!',
+      body: 'Your participation certificate for ${event.title} is now available.',
+      type: NotificationType.certificate,
     );
   }
 

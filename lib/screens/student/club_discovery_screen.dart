@@ -52,81 +52,128 @@ class _ClubDiscoveryScreenState extends State<ClubDiscoveryScreen> {
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             itemCount: clubs.length,
             itemBuilder: (context, i) {
               final club = clubs[i];
               final isMember = user?.memberOfClubs.contains(club.name) ?? false;
 
               return Container(
-                margin: const EdgeInsets.only(bottom: 16),
+                margin: const EdgeInsets.only(bottom: 24),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.08)),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+                      color: Colors.black.withOpacity(0.15),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
-                child: Column(
-                  children: [
-                    ListTile(
-                      contentPadding: const EdgeInsets.all(20),
-                      leading: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.groups_rounded, 
-                          color: AppColors.primary),
-                      ),
-                      title: Text(club.name, 
-                        style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color, 
-                          fontWeight: FontWeight.bold, fontSize: 18)),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(club.description,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Theme.of(context).textTheme.bodySmall?.color, fontSize: 13)),
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${club.currentMemberCount} / ${club.maxSlots} Members',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: club.isFull ? AppColors.secondary : AppColors.secondary,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 64, height: 64,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    AppColors.primary,
+                                    AppColors.primary.withOpacity(0.6),
+                                  ],
                                 ),
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primary.withOpacity(0.3),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 4),
-                              Text('${club.remainingSlots} slots left',
-                                style: TextStyle(fontSize: 11, color: Theme.of(context).textTheme.bodySmall?.color)),
-                            ],
-                          ),
-                          _JoinButton(
-                            club: club,
-                            isMember: isMember,
-                            onJoin: () => _handleJoin(club.name),
-                          ),
-                        ],
+                              child: const Icon(Icons.groups_rounded, 
+                                color: Colors.white, size: 30),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(club.name, 
+                                    style: const TextStyle(
+                                      fontSize: 20, 
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.5
+                                    )),
+                                  const SizedBox(height: 6),
+                                  Text(club.description,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Theme.of(context).textTheme.bodySmall?.color, 
+                                      fontSize: 13,
+                                      height: 1.4,
+                                    )),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).dividerColor.withOpacity(0.03),
+                          border: Border(top: BorderSide(color: Theme.of(context).dividerColor.withOpacity(0.05))),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.person_outline_rounded, size: 14, color: AppColors.secondary),
+                                    const SizedBox(width: 4),
+                                    Text('${club.currentMemberCount} / ${club.maxSlots}',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.secondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(club.isFull ? 'Waitlist Open' : '${club.remainingSlots} slots available',
+                                  style: TextStyle(
+                                    fontSize: 11, 
+                                    fontWeight: FontWeight.w600,
+                                    color: Theme.of(context).textTheme.bodySmall?.color
+                                  )),
+                              ],
+                            ),
+                            _JoinButton(
+                              club: club,
+                              isMember: isMember,
+                              onJoin: () => _handleJoin(club.name),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
